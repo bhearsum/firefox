@@ -8,11 +8,13 @@
 #include "pathhash.h"
 #include "updatecommon.h"
 #include "updatehelper.h"
-#define MAX_KEY_LENGTH 255
 
 /**
- * Verifies if the file path matches any certificate stored in the registry.
+ * Verifies that the registry key for the installation exists and that the
+ * file at filePath has a trusted Authenticode signature.
  *
+ * @param  basePathForUpdate
+ *         The installation directory, used to find its registry key.
  * @param  filePath
  *         The file path of the application to check if allowed.
  * @param  allowFallbackKeySkip
@@ -31,7 +33,7 @@
  *               and, in that case, it's more helpful if we return something
  *               meaningful here.
  *
- * @return TRUE if the binary matches any of the allowed certificates.
+ * @return TRUE if the registry key exists and the binary is trusted.
  */
 BOOL DoesBinaryMatchAllowedCertificates(LPCWSTR basePathForUpdate,
                                         LPCWSTR filePath,
@@ -54,7 +56,7 @@ BOOL DoesBinaryMatchAllowedCertificates(LPCWSTR basePathForUpdate,
   // We use KEY_WOW64_64KEY to always force 64-bit view.
   // The user may have both x86 and x64 applications installed
   // which each register information.  We need a consistent place
-  // to put those certificate attributes in and hence why we always
+  // to put that information in and hence why we always
   // force the non redirected registry under Wow6432Node.
   // This flag is ignored on 32bit systems.
   HKEY baseKey;
@@ -63,8 +65,8 @@ BOOL DoesBinaryMatchAllowedCertificates(LPCWSTR basePathForUpdate,
   if (retCode != ERROR_SUCCESS) {
     LOG_WARN(("Could not open key.  (%ld)", retCode));
     // Our tests run with a different apply directory for each test.
-    // We use this registry key on our test machines to store the
-    // allowed name/issuers.
+    // We use this registry key on our test machines instead of the
+    // installation-specific key.
     retCode = RegOpenKeyExW(HKEY_LOCAL_MACHINE, TEST_ONLY_FALLBACK_KEY_PATH, 0,
                             KEY_READ | KEY_WOW64_64KEY, &baseKey);
     if (retCode != ERROR_SUCCESS) {
@@ -73,94 +75,19 @@ BOOL DoesBinaryMatchAllowedCertificates(LPCWSTR basePathForUpdate,
     } else if (allowFallbackKeySkip) {
       LOG_WARN(
           ("Fallback key present, skipping VerifyCertificateTrustForFile "
-           "check and the certificate attribute registry matching "
            "check."));
       RegCloseKey(baseKey);
       return TRUE;
     }
   }
 
-  // Get the number of subkeys.
-  DWORD subkeyCount = 0;
-  retCode = RegQueryInfoKeyW(baseKey, nullptr, nullptr, nullptr, &subkeyCount,
-                             nullptr, nullptr, nullptr, nullptr, nullptr,
-                             nullptr, nullptr);
+  RegCloseKey(baseKey);
+
+  retCode = VerifyCertificateTrustForFile(filePath);
   if (retCode != ERROR_SUCCESS) {
-    LOG_WARN(("Could not query info key.  (%ld)", retCode));
-    RegCloseKey(baseKey);
+    LOG_WARN(("Error on certificate trust check.  (%ld)", retCode));
     return FALSE;
   }
 
-  // Enumerate the subkeys, each subkey represents an allowed certificate.
-  for (DWORD i = 0; i < subkeyCount; i++) {
-    WCHAR subkeyBuffer[MAX_KEY_LENGTH];
-    DWORD subkeyBufferCount = MAX_KEY_LENGTH;
-    retCode = RegEnumKeyExW(baseKey, i, subkeyBuffer, &subkeyBufferCount,
-                            nullptr, nullptr, nullptr, nullptr);
-    if (retCode != ERROR_SUCCESS) {
-      LOG_WARN(("Could not enum certs.  (%ld)", retCode));
-      RegCloseKey(baseKey);
-      return FALSE;
-    }
-
-    // Open the subkey for the current certificate
-    HKEY subKey;
-    retCode = RegOpenKeyExW(baseKey, subkeyBuffer, 0,
-                            KEY_READ | KEY_WOW64_64KEY, &subKey);
-    if (retCode != ERROR_SUCCESS) {
-      LOG_WARN(("Could not open subkey.  (%ld)", retCode));
-      continue;  // Try the next subkey
-    }
-
-    const int MAX_CHAR_COUNT = 256;
-    DWORD valueBufSize = MAX_CHAR_COUNT * sizeof(WCHAR);
-    WCHAR name[MAX_CHAR_COUNT] = {L'\0'};
-    WCHAR issuer[MAX_CHAR_COUNT] = {L'\0'};
-
-    // Get the name from the registry
-    retCode = RegQueryValueExW(subKey, L"name", 0, nullptr, (LPBYTE)name,
-                               &valueBufSize);
-    if (retCode != ERROR_SUCCESS) {
-      LOG_WARN(("Could not obtain name from registry.  (%ld)", retCode));
-      RegCloseKey(subKey);
-      continue;  // Try the next subkey
-    }
-
-    // Get the issuer from the registry
-    valueBufSize = MAX_CHAR_COUNT * sizeof(WCHAR);
-    retCode = RegQueryValueExW(subKey, L"issuer", 0, nullptr, (LPBYTE)issuer,
-                               &valueBufSize);
-    if (retCode != ERROR_SUCCESS) {
-      LOG_WARN(("Could not obtain issuer from registry.  (%ld)", retCode));
-      RegCloseKey(subKey);
-      continue;  // Try the next subkey
-    }
-
-    CertificateCheckInfo allowedCertificate = {
-        name,
-        issuer,
-    };
-
-    retCode = CheckCertificateForPEFile(filePath, allowedCertificate);
-    if (retCode != ERROR_SUCCESS) {
-      LOG_WARN(("Error on certificate check.  (%ld)", retCode));
-      RegCloseKey(subKey);
-      continue;  // Try the next subkey
-    }
-
-    retCode = VerifyCertificateTrustForFile(filePath);
-    if (retCode != ERROR_SUCCESS) {
-      LOG_WARN(("Error on certificate trust check.  (%ld)", retCode));
-      RegCloseKey(subKey);
-      continue;  // Try the next subkey
-    }
-
-    RegCloseKey(baseKey);
-    // Raise the roof, we found a match!
-    return TRUE;
-  }
-
-  RegCloseKey(baseKey);
-  // No certificates match, :'(
-  return FALSE;
+  return TRUE;
 }

@@ -267,10 +267,6 @@ sig_not_trusted (stub)
 
 : True if the installation failed because the signature on the downloaded file wasn't valid or wasn't signed by a trusted authority
 
-sig_unexpected (stub)
-
-: True if the installation failed because the signature on the downloaded file didn't have the expected subject and issuer names
-
 sig_check_timeout (stub)
 
 : True if there was a timeout on the the certificate checks
@@ -298,6 +294,10 @@ no_write_access (stub)
 old_running (stub)
 
 : [DEPRECATED] True if the installation succeeded and we weren't able to launch the newly installed application because a copy of Firefox was already running. This should always be false since the check for a running copy was [removed](https://bugzilla.mozilla.org/show_bug.cgi?id=1601806) in Firefox 74.
+
+sig_unexpected (stub)
+
+: [DEPRECATED] True if the installation failed because the signature on the downloaded file didn't have the expected subject and issuer names. This should always be false since the subject and issuer checks were [removed](https://bugzilla.mozilla.org/show_bug.cgi?id=1894700) in Firefox 163.
 
 ping_version (stub)
 

@@ -126,13 +126,6 @@ Var ArchToInstall
 ; The downloaded file's certificate is not trusted by the certificate store.
 !define ERR_PREINSTALL_CERT_UNTRUSTED 21
 
-; The downloaded file's certificate attribute values were incorrect.
-!define ERR_PREINSTALL_CERT_ATTRIBUTES 22
-
-; The downloaded file's certificate is not trusted by the certificate store and
-; certificate attribute values were incorrect.
-!define ERR_PREINSTALL_CERT_UNTRUSTED_AND_ATTRIBUTES 23
-
 ; Timed out while waiting for the certificate checks to run.
 !define ERR_PREINSTALL_CERT_TIMEOUT 24
 
@@ -626,8 +619,7 @@ Function OnDownload
         ; Use a timer so the UI has a chance to update
         ${StartTimer} ${InstallIntervalMS} DisplayDownloadError
       ${Else}
-        CertCheck::CheckPETrustAndInfoAsync "$PLUGINSDIR\download.exe" \
-          "${CertNameDownload}" "${CertIssuerDownload}"
+        CertCheck::CheckPETrustAndInfoAsync "$PLUGINSDIR\download.exe" "" ""
         ${StartTimer} ${DownloadIntervalMS} OnCertCheck
       ${EndIf}
     ${Else}
@@ -660,19 +652,10 @@ Function OnCertCheck
   Pop $0
   Pop $1
 
-  ${If} $0 == 0
-  ${AndIf} $1 == 0
-    StrCpy $ExitCode "${ERR_PREINSTALL_CERT_UNTRUSTED_AND_ATTRIBUTES}"
-  ${ElseIf} $0 == 0
-    StrCpy $ExitCode "${ERR_PREINSTALL_CERT_UNTRUSTED}"
-  ${ElseIf} $1 == 0
-    StrCpy $ExitCode "${ERR_PREINSTALL_CERT_ATTRIBUTES}"
-  ${EndIf}
-
   WebBrowser::CancelTimer $TimerHandle
 
   ${If} $0 == 0
-  ${OrIf} $1 == 0
+    StrCpy $ExitCode "${ERR_PREINSTALL_CERT_UNTRUSTED}"
     ; Use a timer so the UI has a chance to update
     ${StartTimer} ${InstallIntervalMS} DisplayDownloadError
     Return

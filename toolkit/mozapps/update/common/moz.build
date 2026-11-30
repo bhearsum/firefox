@@ -68,7 +68,6 @@ if CONFIG["OS_ARCH"] == "WINNT":
             "registrycertificates.cpp",
         ]
         OS_LIBS += [
-            "crypt32",
             "wintrust",
         ]
 

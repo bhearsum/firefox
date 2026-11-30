@@ -360,11 +360,6 @@ Function PrepareStubInstallPing
       nsJSON::Set /tree ping "Data" "file_error" /value true
     ${Case} ${ERR_PREINSTALL_CERT_UNTRUSTED}
       nsJSON::Set /tree ping "Data" "sig_not_trusted" /value true
-    ${Case} ${ERR_PREINSTALL_CERT_ATTRIBUTES}
-      nsJSON::Set /tree ping "Data" "sig_unexpected" /value true
-    ${Case} ${ERR_PREINSTALL_CERT_UNTRUSTED_AND_ATTRIBUTES}
-      nsJSON::Set /tree ping "Data" "sig_not_trusted" /value true
-      nsJSON::Set /tree ping "Data" "sig_unexpected" /value true
     ${Case} ${ERR_PREINSTALL_CERT_TIMEOUT}
       nsJSON::Set /tree ping "Data" "sig_check_timeout" /value true
     ${Case} ${ERR_PREINSTALL_SYS_HW_REQ}

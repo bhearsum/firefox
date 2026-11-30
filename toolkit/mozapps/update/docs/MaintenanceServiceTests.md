@@ -26,12 +26,13 @@ test that feature in particular.
 ### Add Fallback Key to Registry
 
 First, you will need to add the fallback key to the registry. Normally, the
-Firefox installer writes some certificate information to a registry key in an
-installation-specific place. In testing, however, we can't get the permissions
-to write this key, nor can we have the test environment predict every possible
-installation directory that we might test with. To get around this problem, if
-the Service can't find the installation-specific key, it will check a static
-fallback location.
+Firefox installer writes a registry key in an installation-specific place. The
+Service only allows binaries for installations that have this key, and only if
+they have a trusted Authenticode signature. In testing, however, we can't get
+the permissions to write this key, nor can we have the test environment predict
+every possible installation directory that we might test with. To get around
+this problem, if the Service can't find the installation-specific key, it will
+check a static fallback location.
 
 The easiest way to correctly set up the fallback key is to copy the text below
 into a `.reg` file and then double click it in the file browser to merge it
@@ -41,18 +42,6 @@ into the registry.
 Windows Registry Editor Version 5.00
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Mozilla\MaintenanceService\3932ecacee736d366d6436db0f55bce4]
-
-[HKEY_LOCAL_MACHINE\SOFTWARE\Mozilla\MaintenanceService\3932ecacee736d366d6436db0f55bce4\0]
-"issuer"="DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"
-"name"="Mozilla Corporation"
-
-[HKEY_LOCAL_MACHINE\SOFTWARE\Mozilla\MaintenanceService\3932ecacee736d366d6436db0f55bce4\1]
-"issuer"="DigiCert SHA2 Assured ID Code Signing CA"
-"name"="Mozilla Corporation"
-
-[HKEY_LOCAL_MACHINE\SOFTWARE\Mozilla\MaintenanceService\3932ecacee736d366d6436db0f55bce4\2]
-"issuer"="Mozilla Fake CA"
-"name"="Mozilla Fake SPC"
 ```
 
 ### Build without Certificate Verification
