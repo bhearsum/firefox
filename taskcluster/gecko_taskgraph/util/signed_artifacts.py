@@ -109,6 +109,7 @@ def generate_specifications_of_artifacts_to_sign(
                     "gcp_prod_autograph_authenticode_202412",
                     "gcp_prod_autograph_widevine",
                 ],
+                "widevine_extra_blessed": ["firefox.exe"],
             },
         ]
 
@@ -166,6 +167,7 @@ def _strip_widevine_for_partners(artifacts_specifications):
     for spec in artifacts_specifications:
         if "gcp_prod_autograph_widevine" in spec["formats"]:
             spec["formats"].remove("gcp_prod_autograph_widevine")
+        spec.pop("widevine_extra_blessed", None)
 
     return artifacts_specifications
 

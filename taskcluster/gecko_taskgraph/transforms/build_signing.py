@@ -59,14 +59,20 @@ def define_upstream_artifacts(config, jobs):
         if "notarization" in dep_job.kind:
             task_type = "scriptworker"
 
-        job["upstream-artifacts"] = [
-            {
+        upstream_artifacts = []
+        for spec in artifacts_specifications:
+            upstream_artifact = {
                 "taskId": {"task-reference": task_ref},
                 "taskType": task_type,
                 "paths": spec["artifacts"],
                 "formats": spec["formats"],
             }
-            for spec in artifacts_specifications
-        ]
+            if "widevine_extra_blessed" in spec:
+                upstream_artifact["widevine_extra_blessed"] = spec[
+                    "widevine_extra_blessed"
+                ]
+            upstream_artifacts.append(upstream_artifact)
+
+        job["upstream-artifacts"] = upstream_artifacts
 
         yield job

@@ -71,7 +71,7 @@ def define_upstream_artifacts(config, jobs):
             if dep_job.kind.endswith(("-mac-notarization", "-mac-signing")):
                 # Upstream is mac signing or notarization
                 upstream_task_type = "scriptworker"
-            upstream_artifacts.append({
+            upstream_artifact = {
                 "taskId": {"task-reference": f"<{dep_job.kind}>"},
                 "taskType": upstream_task_type,
                 # Set paths based on artifacts in the specs (above) one per
@@ -84,7 +84,12 @@ def define_upstream_artifacts(config, jobs):
                     for path_template in spec["artifacts"]
                 }),
                 "formats": spec["formats"],
-            })
+            }
+            if "widevine_extra_blessed" in spec:
+                upstream_artifact["widevine_extra_blessed"] = spec[
+                    "widevine_extra_blessed"
+                ]
+            upstream_artifacts.append(upstream_artifact)
 
         job["upstream-artifacts"] = upstream_artifacts
 

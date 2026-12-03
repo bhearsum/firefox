@@ -34,6 +34,9 @@ class UpstreamArtifactSchema(
     paths: list[str]
     # Signing formats to use on each of the paths
     formats: list[str]
+    widevine_extra_blessed: Optional[list[str]] = msgspec.field(
+        default=None, name="widevine_extra_blessed"
+    )
 
 
 class SigningDescriptionSchema(Schema, kw_only=True):
